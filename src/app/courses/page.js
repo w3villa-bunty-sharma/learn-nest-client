@@ -3,11 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search, SearchX } from "lucide-react";
 import CourseCard from "@/components/CourseCard";
-import { courses } from "@/data/courses";
+import { courses, getCourseCategories } from "@/data/courses";
 import ConditionalNavbar from "@/components/ConditionalNavbar";
 
-
-const categories = ["All", "Development", "Design", "Programming"];
+const categories = getCourseCategories();
 
 const sortOptions = [
   { value: "popularity", label: "Popularity" },

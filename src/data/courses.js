@@ -537,3 +537,7 @@ export const courses = [
     image: "/images/courses/Linux Administration Mastery Poster.png",
   },
 ];
+
+export function getCourseCategories(courseList = courses) {
+  return ["All", ...new Set(courseList.map((course) => course.category))];
+}
