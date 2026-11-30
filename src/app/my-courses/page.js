@@ -6,10 +6,11 @@ import { Search, SearchX } from "lucide-react";
 import DashboardNavbar from "@/components/DashboardNavbar";
 import CourseCard from "@/components/CourseCard";
 import Footer from "@/components/Footer";
-import { courses as courseCatalog } from "@/data/courses";
+import {
+  courses as courseCatalog,
+  getCourseCategories,
+} from "@/data/courses";
 import { apiUrl } from "@/lib/api";
-
-const categories = ["All", "Development", "Design", "Programming"];
 
 export default function MyCoursesPage() {
   const router = useRouter();
@@ -50,6 +51,7 @@ export default function MyCoursesPage() {
     const matchesSearch = course.title.toLowerCase().includes(query.trim().toLowerCase());
     return matchesCategory && matchesSearch;
   }), [enrolledCourses, query, category]);
+  const categories = getCourseCategories(enrolledCourses);
 
   return (
     <>
