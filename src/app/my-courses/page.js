@@ -6,10 +6,7 @@ import { Search, SearchX } from "lucide-react";
 import DashboardNavbar from "@/components/DashboardNavbar";
 import CourseCard from "@/components/CourseCard";
 import Footer from "@/components/Footer";
-import {
-  courses as courseCatalog,
-  getCourseCategories,
-} from "@/data/courses";
+import { getCourses, getCourseCategories } from "@/lib/courses";
 import { apiUrl } from "@/lib/api";
 
 export default function MyCoursesPage() {
@@ -27,14 +24,19 @@ export default function MyCoursesPage() {
     }
 
     let cancelled = false;
-    fetch(apiUrl("/api/payment/enrollments"), {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then(async (response) => {
+    Promise.all([
+      fetch(apiUrl("/api/payment/enrollments"), {
+        headers: { Authorization: `Bearer ${token}` },
+      }).then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.message || "Unable to load courses");
-        const enrolled = (result.enrollments || [])
-          .map(({ slug }) => courseCatalog.find((course) => course.slug === slug))
+        return result.enrollments || result.data?.enrollments || [];
+      }),
+      getCourses(),
+    ])
+      .then(([enrollments, courseCatalog]) => {
+        const enrolled = enrollments
+          .map((enrollment) => enrollment.course || courseCatalog.find((course) => course.slug === (enrollment.slug || enrollment.course_slug)))
           .filter(Boolean);
         if (!cancelled) setEnrolledCourses(enrolled);
       })

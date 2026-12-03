@@ -12,8 +12,8 @@ import {
   HelpCircle,
   ArrowRight,
 } from "lucide-react";
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
 
 const contactInfo = [
   {
@@ -90,7 +90,6 @@ export default function ContactPage() {
   return (
     <>
       <Navbar />
-
       <main className="min-h-screen bg-gradient-to-r from-violet-50 via-violet-100 to-violet-50">
         {/* Hero Section */}
         <section className="px-6 pt-20 pb-14 text-center">

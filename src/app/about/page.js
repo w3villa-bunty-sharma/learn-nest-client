@@ -1,6 +1,6 @@
 
-import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import Navbar from "@/components/Navbar";
 import {
   BookOpen,
   Target,
@@ -70,7 +70,6 @@ export default function AboutPage() {
   return (
     <>
       <Navbar />
-
       <main className="overflow-hidden bg-white text-slate-900">
         {/* Hero Section */}
         <section className="bg-gradient-to-r from-violet-50 via-violet-100 to-violet-50">

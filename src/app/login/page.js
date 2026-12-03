@@ -1,10 +1,11 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import AuthNavbar from "@/components/AuthNavbar";
+import RoleSelector from "@/components/auth/RoleSelector";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { apiUrl } from "@/lib/api";
 
@@ -15,8 +16,33 @@ function getSafeRedirectPath(path) {
   return path;
 }
 
+function assertSelectedRole(user, role) {
+  if (user?.role !== role) {
+    const accountRole = user?.role === "admin" ? "Admin" : "Student";
+    throw new Error(
+      `This account is registered as ${accountRole}. Select ${accountRole} to continue.`,
+    );
+  }
+}
+
 export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginRoute />
+    </Suspense>
+  );
+}
+
+function LoginRoute() {
+  const searchParams = useSearchParams();
+  const initialRole = searchParams.get("role") === "admin" ? "admin" : "student";
+
+  return <LoginForm key={searchParams.toString()} initialRole={initialRole} />;
+}
+
+function LoginForm({ initialRole }) {
   const router = useRouter();
+  const [selectedRole, setSelectedRole] = useState(initialRole);
   const [showPassword, setShowPassword] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -31,11 +57,27 @@ export default function LoginPage() {
 
   const facebookExchangeStarted = useRef(false);
 
-  const redirectAfterLogin = () => {
+  const redirectAfterLogin = (user) => {
     const destination = sessionStorage.getItem("learnnest_post_login_redirect");
     sessionStorage.removeItem("learnnest_post_login_redirect");
-    router.push(getSafeRedirectPath(destination));
+
+    const isAdmin = user?.role === "admin";
+    const defaultPath = isAdmin ? "/admin/dashboard" : "/my-learning";
+    const hasSafePath =
+      typeof destination === "string" &&
+      destination.startsWith("/") &&
+      !destination.startsWith("//");
+    const isAdminDestination =
+      destination === "/admin" || destination?.startsWith("/admin/");
+    const destinationMatchesRole = isAdmin
+      ? isAdminDestination
+      : !isAdminDestination;
+
+    router.push(
+      hasSafePath && destinationMatchesRole ? destination : defaultPath,
+    );
   };
+
 
   useEffect(() => {
     const requestedPath = new URLSearchParams(window.location.search).get("next");
@@ -124,10 +166,14 @@ export default function LoginPage() {
           );
         }
 
+        const requestedRole = sessionStorage.getItem("learnnest_login_role") || "student";
+        assertSelectedRole(data.user, requestedRole);
+
         localStorage.setItem("token", data.token);
         localStorage.setItem("user", JSON.stringify(data.user));
+        sessionStorage.removeItem("learnnest_login_role");
 
-        redirectAfterLogin();
+        redirectAfterLogin(data.user);
       } catch (error) {
         setMessage(error.message || "Facebook login failed.");
         setMessageType("error");
@@ -174,13 +220,15 @@ export default function LoginPage() {
         throw new Error(data.message || "Login failed.");
       }
 
+      assertSelectedRole(data.user, selectedRole);
+
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
 
       setMessage("Login successful!");
       setMessageType("success");
 
-      redirectAfterLogin();
+      redirectAfterLogin(data.user);
     } catch (error) {
       setMessage(error.message || "Something went wrong.");
       setMessageType("error");
@@ -191,6 +239,7 @@ export default function LoginPage() {
 
   // Facebook login
   const handleFacebookLogin = () => {
+    sessionStorage.setItem("learnnest_login_role", selectedRole);
     window.location.href =
       apiUrl("/api/auth/facebook");
   };
@@ -222,13 +271,15 @@ export default function LoginPage() {
         );
       }
 
+      assertSelectedRole(data.user, selectedRole);
+
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
 
       setMessage("Google login successful!");
       setMessageType("success");
 
-      redirectAfterLogin();
+      redirectAfterLogin(data.user);
     } catch (error) {
       setMessage(error.message || "Google login failed.");
       setMessageType("error");
@@ -240,7 +291,6 @@ export default function LoginPage() {
   return (
     <>
       <AuthNavbar />
-
       <main className="min-h-screen bg-[#eef0ff] px-5 py-10 sm:px-8 lg:px-10">
         <div className="mx-auto max-w-7xl">
 
@@ -392,6 +442,12 @@ export default function LoginPage() {
                 {/* LOGIN FORM */}
                 <form ref={formRef} className="mt-8 space-y-5" onSubmit={handleLogin} autoComplete="off">
 
+                  <RoleSelector
+                    label="Sign in as"
+                    value={selectedRole}
+                    onChange={(role) => setSelectedRole(role)}
+                  />
+
                   {/* EMAIL */}
                   <div>
                     <label className="mb-2 block text-sm font-bold text-slate-700">
@@ -512,7 +568,7 @@ export default function LoginPage() {
                   Don't have an account?{" "}
 
                   <Link
-                    href="/signup"
+                    href={`/signup?role=${selectedRole}`}
                     className="font-bold text-blue-600 transition hover:text-purple-600"
                   >
                     Create Account

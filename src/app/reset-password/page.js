@@ -6,7 +6,6 @@ export default function ResetPasswordPage() {
   return (
     <>
       <AuthNavbar />
-
       <Suspense
         fallback={
           <main className="flex min-h-screen items-center justify-center bg-[#f8f7ff]">

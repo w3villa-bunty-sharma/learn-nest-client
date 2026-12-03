@@ -1,20 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
 import DashboardNavbar from "@/components/DashboardNavbar";
+import useStoredSession from "@/lib/useStoredSession";
 
 export default function ConditionalNavbar() {
-  const [isLoggedIn, setIsLoggedIn] = useState(null);
+  const { ready, token } = useStoredSession();
 
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    setIsLoggedIn(!!token);
-  }, []);
-
-  if (isLoggedIn === null) {
-    return <div className="h-20 border-b border-indigo-100 bg-white" />;
+  if (!ready) {
+    return <div className="h-[72px] border-b border-violet-600 bg-gradient-to-r from-violet-700 via-violet-600 to-purple-700" />;
   }
 
-  return isLoggedIn ? <DashboardNavbar /> : <Navbar />;
+  return token ? <DashboardNavbar /> : <Navbar />;
 }

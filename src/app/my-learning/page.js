@@ -13,9 +13,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import Footer from "@/components/Footer";
-import { courses as courseCatalog } from "@/data/courses";
 import { useRouter } from "next/navigation";
 import { apiUrl } from "@/lib/api";
+import { getCourses } from "@/lib/courses";
 
 export default function MyLearningPage() {
   const [firstName, setFirstName] = useState("Learner");
@@ -28,7 +28,6 @@ export default function MyLearningPage() {
       const storedUser = localStorage.getItem("user");
       const token = localStorage.getItem("token");
       if (!storedUser) {
-        setLoadingCourses(false);
         router.replace(`/login?next=${encodeURIComponent("/my-learning")}`);
         return;
       }
@@ -41,15 +40,20 @@ export default function MyLearningPage() {
         return;
       }
 
-      fetch(apiUrl("/api/payment/enrollments"), {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-        .then(async (response) => {
+      Promise.all([
+        fetch(apiUrl("/api/payment/enrollments"), {
+          headers: { Authorization: `Bearer ${token}` },
+        }).then(async (response) => {
           const result = await response.json();
           if (!response.ok) throw new Error(result.message || "Unable to load courses");
-          const enrolled = (result.enrollments || []).map((enrollment) => {
-            const course = courseCatalog.find((item) => item.slug === enrollment.slug);
-            return course ? { ...course, id: enrollment.slug } : null;
+          return result.enrollments || result.data?.enrollments || [];
+        }),
+        getCourses(),
+      ])
+        .then(([enrollments, courseCatalog]) => {
+          const enrolled = enrollments.map((enrollment) => {
+            const course = enrollment.course || courseCatalog.find((item) => item.slug === (enrollment.slug || enrollment.course_slug));
+            return course ? { ...course, id: course.id || course.slug } : null;
           }).filter(Boolean);
           setCourses(enrolled);
         })

@@ -1,13 +1,13 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, BookOpenCheck, Check, GraduationCap, Sparkles } from "lucide-react";
 import DashboardNavbar from "@/components/DashboardNavbar";
 import Footer from "@/components/Footer";
-import { courses } from "@/data/courses";
+import { getCourse } from "@/lib/courses";
 
 export default function PaymentSuccessPage() {
   return (
@@ -20,7 +20,18 @@ export default function PaymentSuccessPage() {
 function PaymentSuccessContent() {
   const searchParams = useSearchParams();
   const courseSlug = searchParams.get("course");
-  const course = courses.find((item) => item.slug === courseSlug);
+  const [course, setCourse] = useState(null);
+
+  useEffect(() => {
+    if (!courseSlug) return;
+    const controller = new AbortController();
+    getCourse(courseSlug, { signal: controller.signal })
+      .then(setCourse)
+      .catch((error) => {
+        if (error.name !== "AbortError") console.error("Unable to load course details:", error);
+      });
+    return () => controller.abort();
+  }, [courseSlug]);
 
   return (
     <>
