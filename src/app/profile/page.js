@@ -273,7 +273,6 @@ export default function ProfilePage() {
   return (
     <>
       <DashboardNavbar />
-
       <main className="min-h-screen bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-violet-100 via-sky-50 to-fuchsia-50 px-4 py-8 text-slate-900 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-5xl">
           <Link

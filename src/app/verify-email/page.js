@@ -7,7 +7,6 @@ export default function VerifyEmailPage() {
   return (
     <>
       <AuthNavbar />
-
       <Suspense
         fallback={
           <main className="flex min-h-screen items-center justify-center bg-[#eef0ff]">

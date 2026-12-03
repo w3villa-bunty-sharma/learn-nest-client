@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -14,9 +14,9 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { courses } from "@/data/courses";
 import ConditionalNavbar from "@/components/ConditionalNavbar";
 import { apiUrl } from "@/lib/api";
+import { getCourse, coursePrice } from "@/lib/courses";
 
 function loadRazorpayScript() {
   return new Promise((resolve, reject) => {
@@ -63,6 +63,22 @@ function CheckoutContent() {
 
   const [isLoading, setIsLoading] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState("");
+  const [course, setCourse] = useState(null);
+  const [loadingCourse, setLoadingCourse] = useState(true);
+
+  useEffect(() => {
+    if (!courseSlug) return;
+    const controller = new AbortController();
+    getCourse(courseSlug, { signal: controller.signal })
+      .then(setCourse)
+      .catch((error) => {
+        if (error.name !== "AbortError") setPaymentMessage(error.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingCourse(false);
+      });
+    return () => controller.abort();
+  }, [courseSlug]);
 
   if (!courseSlug) {
     return (
@@ -73,7 +89,9 @@ function CheckoutContent() {
     );
   }
 
-  const course = courses.find((item) => item.slug === courseSlug);
+  if (loadingCourse) {
+    return <main className="min-h-screen bg-white px-5 py-16 text-center text-slate-500">Loading course details…</main>;
+  }
 
   if (!course) {
     return (
@@ -84,7 +102,7 @@ function CheckoutContent() {
     );
   }
 
-  const price = Number(course.price);
+  const price = coursePrice(course);
   const formattedPrice = `₹${price.toLocaleString("en-IN")}`;
 
   async function handleContinueToPayment() {
@@ -114,7 +132,10 @@ function CheckoutContent() {
       const orderResult = await orderResponse.json();
 
       if (!orderResponse.ok || orderResult.success === false) {
-        throw new Error("Unable to create the payment order. Please try again.");
+        throw new Error(
+          orderResult.message ||
+            `Unable to create the payment order (HTTP ${orderResponse.status}). Please try again.`,
+        );
       }
 
       const responseData = orderResult.data || orderResult;
@@ -172,14 +193,18 @@ function CheckoutContent() {
               verifyResult.success === false ||
               verifyResult.enrolled === false
             ) {
-              throw new Error("Payment verification failed. Please contact support.");
+              throw new Error(
+                verifyResult.message ||
+                  `Payment verification failed (HTTP ${verifyResponse.status}). Please contact support.`,
+              );
             }
 
             router.replace(
               `/payment-success?course=${encodeURIComponent(courseSlug)}`
             );
-          } catch {
-            setPaymentMessage("Unable to verify the payment. Please contact support.");
+          } catch (error) {
+            console.error("Payment verification error:", error);
+            setPaymentMessage(error?.message || "Unable to verify the payment. Please contact support.");
           } finally {
             setIsLoading(false);
           }
@@ -217,7 +242,6 @@ function CheckoutContent() {
   return (
     <>
       <ConditionalNavbar />
-
       <main className="min-h-screen bg-white text-slate-900">
         <div className="mx-auto max-w-7xl px-5 py-8 md:px-8 md:py-12">
           <Link
@@ -446,7 +470,6 @@ function CheckoutEmptyState({ title, message }) {
   return (
     <>
       <ConditionalNavbar />
-
       <main className="flex min-h-[calc(100vh-5rem)] items-center justify-center bg-white px-5 py-12">
         <section className="w-full max-w-xl rounded-3xl border border-white bg-white p-8 text-center shadow-xl shadow-violet-100/70 sm:p-10">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">

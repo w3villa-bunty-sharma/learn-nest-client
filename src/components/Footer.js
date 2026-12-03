@@ -111,16 +111,12 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* LEARNING CATEGORIES */}
+          {/* COURSE CATALOG */}
           <div>
             <h3 className="text-base font-bold text-white">Categories</h3>
 
             <ul className="mt-6 space-y-4 text-sm text-slate-400">
-              <li><Link href="/courses" className="transition hover:text-indigo-400">Web Development</Link></li>
-              <li><Link href="/courses" className="transition hover:text-indigo-400">Backend Development</Link></li>
-              <li><Link href="/courses" className="transition hover:text-indigo-400">UI/UX Design</Link></li>
-              <li><Link href="/courses" className="transition hover:text-indigo-400">Programming</Link></li>
-              <li><Link href="/courses" className="transition hover:text-indigo-400">Data Analytics</Link></li>
+              <li><Link href="/courses" className="transition hover:text-indigo-400">Browse all courses</Link></li>
             </ul>
           </div>
 

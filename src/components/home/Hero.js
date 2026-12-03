@@ -122,44 +122,9 @@ export default function Hero() {
               </p>
             </div>
 
-            {/* LEARNING TOPICS */}
-            <div className="mt-6">
-              <h3 className="text-sm font-bold text-slate-800">
-                Explore Learning Topics
-              </h3>
-
-              <div className="mt-4 grid grid-cols-2 gap-3">
-
-                <div className="flex items-center gap-3 rounded-xl bg-blue-50 p-3">
-                  <span className="text-xl">💻</span>
-                  <span className="text-xs font-semibold text-slate-700">
-                    Development
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-3 rounded-xl bg-purple-50 p-3">
-                  <span className="text-xl">🎨</span>
-                  <span className="text-xs font-semibold text-slate-700">
-                    Designing
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-3 rounded-xl bg-pink-50 p-3">
-                  <span className="text-xl">📊</span>
-                  <span className="text-xs font-semibold text-slate-700">
-                    Data Science
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-3 rounded-xl bg-green-50 p-3">
-                  <span className="text-xl">📱</span>
-                  <span className="text-xs font-semibold text-slate-700">
-                    Technology
-                  </span>
-                </div>
-
-              </div>
-            </div>
+            <Link href="/courses" className="mt-6 flex items-center justify-between rounded-xl border border-indigo-100 bg-white p-4 text-sm font-semibold text-indigo-700 shadow-sm transition hover:border-indigo-300">
+              Browse the current course catalog <span aria-hidden="true">→</span>
+            </Link>
 
           </div>
         </div>

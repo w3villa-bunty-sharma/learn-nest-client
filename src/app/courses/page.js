@@ -3,10 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search, SearchX } from "lucide-react";
 import CourseCard from "@/components/CourseCard";
-import { courses, getCourseCategories } from "@/data/courses";
 import ConditionalNavbar from "@/components/ConditionalNavbar";
-
-const categories = getCourseCategories();
+import { getCourses, getCourseCategories, coursePrice } from "@/lib/courses";
 
 const sortOptions = [
   { value: "popularity", label: "Popularity" },
@@ -18,8 +16,24 @@ export default function CoursesPage() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState("popularity");
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
- 
+  useEffect(() => {
+    const controller = new AbortController();
+    getCourses({ signal: controller.signal })
+      .then(setCourses)
+      .catch((error) => {
+        if (error.name !== "AbortError") setLoadError(error.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, []);
+
+  const categories = useMemo(() => getCourseCategories(courses), [courses]);
 
   const visibleCourses = useMemo(() => {
     const result = courses.filter(
@@ -28,17 +42,16 @@ export default function CoursesPage() {
         course.title.toLowerCase().includes(query.trim().toLowerCase()),
     );
 
-    if (sort === "price-asc") result.sort((a, b) => a.price - b.price);
-    else if (sort === "price-desc") result.sort((a, b) => b.price - a.price);
-    else result.sort((a, b) => b.popularity - a.popularity);
+    if (sort === "price-asc") result.sort((a, b) => coursePrice(a) - coursePrice(b));
+    else if (sort === "price-desc") result.sort((a, b) => coursePrice(b) - coursePrice(a));
+    else result.sort((a, b) => Number(b.popularity || 0) - Number(a.popularity || 0));
 
     return result;
-  }, [query, category, sort]);
+  }, [courses, query, category, sort]);
 
   return (
     <>
-      <ConditionalNavbar  />
-
+      <ConditionalNavbar />
       <main className="min-h-screen bg-white">
         {/* Hero banner */}
         <section className="bg-gradient-to-r from-violet-50 via-violet-100 to-violet-50">
@@ -70,8 +83,8 @@ export default function CoursesPage() {
                 </p>
 
                 <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-sm text-slate-600">
-                  <p>4 to 8 weeks per course</p>
-                  <p>Beginner friendly options</p>
+                  <p>Course details and pricing from our catalog</p>
+                  <p>Choose a course to start learning</p>
                 </div>
               </div>
             </div>
@@ -140,7 +153,11 @@ export default function CoursesPage() {
           </div>
 
           {/* Course grid */}
-          {visibleCourses.length > 0 ? (
+          {loading ? (
+            <p className="mt-6 rounded-2xl bg-violet-50 px-6 py-14 text-center text-sm text-slate-600">Loading courses…</p>
+          ) : loadError ? (
+            <p role="alert" className="mt-6 rounded-2xl bg-rose-50 px-6 py-14 text-center text-sm text-rose-700">{loadError}</p>
+          ) : visibleCourses.length > 0 ? (
             <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {visibleCourses.map((course) => (
                 <CourseCard key={course.slug} course={course} />

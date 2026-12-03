@@ -10,7 +10,6 @@ export default function Home() {
   return (
     <>
       <Navbar />
-
       <main className="min-h-screen overflow-hidden bg-white">
         <Hero />
         <Courses />

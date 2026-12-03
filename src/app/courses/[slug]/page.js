@@ -3,20 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, BarChart3, Check, Clock, PlayCircle } from "lucide-react";
-import { courses } from "@/data/courses";
 import ConditionalNavbar from "@/components/ConditionalNavbar";
 import EnrollButton from "@/components/EnrollButton";
-
-const defaultIncludes = [
-  "Certificate of completion",
-  "Hands-on practice projects",
-  "Self-paced video lessons",
-  "Instructor support",
-];
-
-export function generateStaticParams() {
-  return courses.map((course) => ({ slug: course.slug }));
-}
+import { apiUrl } from "@/lib/api";
 
 export default function CourseDetailPage({ params }) {
   return (
@@ -31,11 +20,26 @@ export default function CourseDetailPage({ params }) {
 
 async function CourseDetails({ params }) {
   const { slug } = await params;
-  const course = courses.find((item) => item.slug === slug);
+  const response = await fetch(apiUrl(`/api/courses/${encodeURIComponent(slug)}`), {
+    cache: "no-store",
+  });
 
+  if (response.status === 404) notFound();
+
+  const data = await response.json();
+  if (!response.ok || data.success === false) {
+    throw new Error(data.message || "Unable to load course details");
+  }
+
+  const course = data.course || data.data?.course || data.data || data;
   if (!course) notFound();
 
-  const includes = course.includes?.length ? course.includes : defaultIncludes;
+  // The database stores prices in paise; keep the detail UI in rupees.
+  const price = course.price_paise != null
+    ? Number(course.price_paise) / 100
+    : Number(course.price || 0);
+
+  const includes = Array.isArray(course.includes) ? course.includes : [];
   const outcomes = course.learningOutcomes ?? course.outcomes ?? [];
   const curriculum = course.curriculum ?? course.modules ?? [];
   const instructor = course.instructor;
@@ -112,7 +116,7 @@ async function CourseDetails({ params }) {
               </section>
             )}
 
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 md:p-8">
+            {includes.length > 0 && <section className="rounded-2xl border border-slate-200 bg-white p-6 md:p-8">
               <h2 className="text-2xl font-bold text-slate-900">What this course includes</h2>
               <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                 {includes.map((item) => (
@@ -122,7 +126,7 @@ async function CourseDetails({ params }) {
                   </li>
                 ))}
               </ul>
-            </section>
+            </section>}
 
             {instructor && (
               <section className="rounded-2xl border border-slate-200 bg-white p-6 md:p-8">
@@ -148,7 +152,7 @@ async function CourseDetails({ params }) {
 
           <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-lg shadow-violet-100/60 lg:sticky lg:top-24">
             <p className="text-sm text-slate-500">Course price</p>
-            <p className="mt-1 text-4xl font-bold text-slate-900">₹{Number(course.price).toLocaleString("en-IN")}</p>
+            <p className="mt-1 text-4xl font-bold text-slate-900">₹{price.toLocaleString("en-IN")}</p>
             <EnrollButton courseSlug={course.slug} />
             <p className="mt-3 text-center text-xs leading-5 text-slate-500">Sign up or log in to continue to checkout.</p>
             <dl className="mt-6 space-y-3 border-t border-slate-100 pt-5 text-sm">

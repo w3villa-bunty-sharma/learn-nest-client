@@ -67,9 +67,6 @@ function SignupForm() {
   const handleSignup = async (e) => {
     e.preventDefault();
 
-    console.log("Signup function called!");
-    console.log("Form Data:", formData);
-
     setMessage("");
 
     if (formData.password !== formData.confirmPassword) {
@@ -94,7 +91,6 @@ function SignupForm() {
       });
 
       const data = await response.json();
-      console.log("Signup Response:", data);
 
       if (!response.ok) {
         throw new Error(data.message || "Signup failed.");
@@ -163,7 +159,6 @@ function SignupForm() {
   return (
     <>
       <AuthNavbar />
-
       <main className="min-h-screen bg-[#eef0ff] px-5 py-10 sm:px-8 lg:px-10">
         <div className="mx-auto max-w-7xl">
           {/* SINGLE MAIN CONTAINER */}
@@ -409,9 +404,10 @@ function SignupForm() {
                   {/* SUBMIT BUTTON */}
                   <button
                     type="submit"
+                    disabled={loading}
                     className="w-full rounded-lg bg-gradient-to-r from-blue-600 via-purple-600 to-pink-500 py-3.5 text-sm font-bold text-white shadow-lg shadow-indigo-200 transition duration-300 hover:-translate-y-0.5 hover:shadow-xl"
                   >
-                    Create Account
+                    {loading ? "Creating Account..." : "Create Account"}
                   </button>
                 </form>
 
