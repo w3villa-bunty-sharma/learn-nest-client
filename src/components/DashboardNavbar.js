@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookOpen, GraduationCap, UserRound } from "lucide-react";
+import { BookOpen, CreditCard, GraduationCap, UserRound } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import SiteHeader from "@/components/app/SiteHeader";
 import useStoredSession from "@/lib/useStoredSession";
@@ -10,6 +10,8 @@ import useStoredSession from "@/lib/useStoredSession";
 const dashboardLinks = [
   { label: "My Learning", href: "/my-learning", icon: GraduationCap },
   { label: "My Courses", href: "/my-courses", icon: BookOpen },
+  { label: "Plans", href: "/subscription-plans", icon: CreditCard },
+
 
 ];
 
@@ -21,25 +23,26 @@ export default function DashboardNavbar() {
   useEffect(() => {
     if (!token) return undefined;
 
-    let cancelled = false;
+    const controller = new AbortController();
 
     fetch(apiUrl("/api/profile"), {
       headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
     })
       .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message);
-        if (!cancelled) {
-          setProfilePicture(data.profile?.profile_picture_url || "");
+        if (!response.ok) return null;
+        return response.json();
+      })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setProfilePicture(data?.profile?.profile_picture_url || "");
         }
       })
-      .catch((error) => {
-        console.error("Unable to load profile picture:", error.message);
+      .catch(() => {
+        // The header can use its initials fallback when profile data is offline.
       });
 
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [token]);
 
   const handleLogout = () => {

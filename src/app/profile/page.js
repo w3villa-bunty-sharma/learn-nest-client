@@ -3,14 +3,19 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import DashboardNavbar from "@/components/DashboardNavbar";
+import Footer from "@/components/Footer";
 import { apiUrl } from "@/lib/api";
 import jsPDF from "jspdf";
 import {
   ArrowLeft,
+  ArrowRight,
+  CircleAlert,
   CheckCircle2,
+  Mail,
   MapPin,
   Pencil,
   ShieldCheck,
+  Sparkles,
   UserRound,
   Download,
 } from "lucide-react";
@@ -273,269 +278,302 @@ export default function ProfilePage() {
   return (
     <>
       <DashboardNavbar />
-      <main className="min-h-screen bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-violet-100 via-sky-50 to-fuchsia-50 px-4 py-8 text-slate-900 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-5xl">
-          <Link
-            href="/my-learning"
-            className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-violet-700"
-          >
-            <ArrowLeft size={16} />
-            Back to My Learning
-          </Link>
-
-          <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="inline-flex rounded-full border border-violet-200 bg-white/70 px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-violet-700 shadow-sm">
-                Account settings
-              </p>
-              <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
-                My profile
-              </h1>
-              <p className="mt-2 text-sm text-slate-600 sm:text-base">
-                View and manage your personal information.
-              </p>
-            </div>
-
+      <main className="min-h-screen bg-gradient-to-b from-slate-50 via-white to-violet-50/60 text-slate-900">
+        <section className="relative overflow-hidden bg-gradient-to-br from-violet-950 via-indigo-900 to-blue-900 text-white">
+          <div className="pointer-events-none absolute -right-20 -top-32 h-96 w-96 rounded-full border-[48px] border-white/[0.06]" />
+          <div className="pointer-events-none absolute -bottom-48 left-1/3 h-96 w-96 rounded-full bg-violet-500/20 blur-3xl" />
+          <div className="relative mx-auto max-w-7xl px-5 pb-16 pt-8 md:px-8 md:pb-20">
             <Link
-              href="/profile/edit"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-700 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-200 transition hover:-translate-y-0.5 hover:from-violet-800 hover:to-indigo-700"
+              href="/my-learning"
+              className="inline-flex items-center gap-2 text-sm font-medium text-violet-100 transition hover:text-white"
             >
-              <Pencil size={16} />
-              Edit profile
+              <ArrowLeft size={16} />
+              Back to My Learning
             </Link>
 
-            <button
-              type="button"
-              onClick={downloadProfile}
-              disabled={!profile}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-emerald-700 disabled:opacity-50"
-            >
-              <Download size={16} />
-              Download Profile
-            </button>
+            <div className="mt-9 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+              <div className="max-w-2xl">
+                <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-violet-100 backdrop-blur">
+                  <Sparkles size={15} />
+                  Account settings
+                </span>
+                <h1 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+                  Your profile
+                </h1>
+                <p className="mt-3 max-w-xl text-sm leading-7 text-indigo-100 md:text-base">
+                  Manage your personal information and keep your LearnNest
+                  account up to date.
+                </p>
+              </div>
 
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href="/profile/edit"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-indigo-800 shadow-lg transition hover:-translate-y-0.5 hover:bg-violet-50"
+                >
+                  <Pencil size={16} />
+                  Edit profile
+                </Link>
+                <button
+                  type="button"
+                  onClick={downloadProfile}
+                  disabled={!profile}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Download size={16} />
+                  Download PDF
+                </button>
+              </div>
+            </div>
           </div>
+        </section>
 
+        <div className="mx-auto max-w-7xl px-5 pb-16 md:px-8 md:pb-20">
           {loading ? (
-            <div className="rounded-2xl border border-white/70 bg-white/85 p-8 text-sm text-slate-500 shadow-lg shadow-violet-100/60">
-              Loading your profile...
+            <div className="grid gap-6 py-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+              <div className="space-y-6">
+                <div className="h-56 animate-pulse rounded-3xl bg-violet-100" />
+                <div className="h-48 animate-pulse rounded-3xl bg-slate-100" />
+                <div className="h-40 animate-pulse rounded-3xl bg-slate-100" />
+              </div>
+              <div className="space-y-6">
+                <div className="h-48 animate-pulse rounded-3xl bg-slate-100" />
+                <div className="h-56 animate-pulse rounded-3xl bg-slate-100" />
+              </div>
             </div>
           ) : error ? (
-            <div className="rounded-2xl border border-red-200 bg-white/90 p-6 shadow-lg shadow-red-100/60">
-              <p className="font-semibold text-red-700">
-                Could not load your profile
-              </p>
-              <p className="mt-1 text-sm text-red-600">{error}</p>
+            <div
+              role="alert"
+              className="mx-auto my-12 max-w-2xl rounded-3xl border border-rose-200 bg-white p-8 text-center shadow-sm"
+            >
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+                <CircleAlert size={27} />
+              </div>
+              <h2 className="mt-4 text-xl font-bold text-slate-900">
+                Couldn’t load your profile
+              </h2>
+              <p className="mt-2 text-sm text-slate-500">{error}</p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-violet-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-800"
+              >
+                Try again <ArrowRight size={16} />
+              </button>
             </div>
           ) : profile ? (
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-              <div className="space-y-6">
-                <section className="overflow-hidden rounded-2xl border border-white/80 bg-white shadow-xl shadow-violet-100/70">
-                  <div className="relative h-32 overflow-hidden bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-500">
-                    <div className="absolute -right-8 -top-20 h-56 w-56 rounded-full border-[26px] border-white/10" />
-                    <div className="absolute bottom-[-90px] left-1/3 h-48 w-48 rounded-full bg-sky-300/30 blur-2xl" />
-                    <div className="absolute right-1/4 top-5 h-16 w-16 rounded-full bg-pink-300/30 blur-xl" />
-                    <div className="absolute bottom-5 left-6 rounded-full border border-white/20 bg-white/15 px-3 py-1.5 text-xs font-semibold tracking-wide text-white backdrop-blur-sm sm:left-8">
-                      LEARNNEST <span className="mx-1 text-white/60">/</span> PROFILE
+            <div className="space-y-6">
+              <section className="relative -mt-7 overflow-hidden rounded-3xl border border-violet-100 bg-white shadow-[0_20px_60px_-32px_rgba(76,29,149,0.4)]">
+                <div className="relative h-24 overflow-hidden bg-gradient-to-r from-violet-700 via-indigo-700 to-blue-700 sm:h-28">
+                  <div className="pointer-events-none absolute -right-10 -top-24 h-72 w-72 rounded-full border-[38px] border-white/10" />
+                  <div className="pointer-events-none absolute bottom-[-100px] left-1/3 h-56 w-56 rounded-full bg-sky-300/25 blur-2xl" />
+                </div>
+
+                <div className="relative flex flex-col gap-5 px-6 pb-6 sm:flex-row sm:items-end sm:justify-between sm:px-8">
+                  <div className="-mt-12 flex items-end gap-4">
+                    {profile.profile_picture_url ? (
+                      <img
+                        src={profile.profile_picture_url}
+                        alt={profile.name || "Profile"}
+                        className="h-24 w-24 rounded-3xl border-4 border-white bg-white object-cover shadow-lg ring-1 ring-slate-100"
+                      />
+                    ) : (
+                      <div className="flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-white bg-gradient-to-br from-violet-500 via-indigo-500 to-sky-500 text-2xl font-extrabold text-white shadow-lg ring-1 ring-slate-100">
+                        {profile.name ? initials : <UserRound size={32} />}
+                      </div>
+                    )}
+                    <div className="pb-1">
+                      <h2 className="text-xl font-bold text-slate-950 sm:text-2xl">
+                        {profile.name || "Your name"}
+                      </h2>
+                      <p className="mt-1 text-sm text-slate-500">
+                        {profile.email || "Email not provided"}
+                      </p>
                     </div>
                   </div>
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-700">
+                    <CheckCircle2 size={15} />
+                    Account active
+                  </span>
+                </div>
+              </section>
 
-                  <div className="flex flex-col gap-4 bg-white px-6 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-                    <div className="flex items-center gap-4">
-                      {profile.profile_picture_url ? (
-                        <img
-                          src={profile.profile_picture_url}
-                          alt={profile.name || "Profile"}
-                          className="h-20 w-20 rounded-2xl border-4 border-white bg-white object-cover shadow-lg ring-2 ring-violet-100"
-                        />
-                      ) : (
-                        <div className="flex h-20 w-20 items-center justify-center rounded-2xl border-4 border-white bg-gradient-to-br from-violet-500 via-indigo-500 to-sky-500 text-2xl font-extrabold text-white shadow-lg ring-2 ring-violet-100">
-                          {profile.name ? initials : <UserRound size={30} />}
-                        </div>
-                      )}
-
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+                <div className="space-y-6">
+                  <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                    <div className="mb-6 flex items-center gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
+                        <UserRound size={20} />
+                      </div>
                       <div>
-                        <h2 className="text-xl font-bold text-slate-950">
-                          {profile.name || "Your name"}
+                        <h2 className="text-lg font-bold text-slate-900">
+                          Personal information
                         </h2>
                         <p className="mt-1 text-sm text-slate-500">
-                          LearnNest learner
+                          Your account details at a glance.
                         </p>
                       </div>
                     </div>
 
-                    <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
-                      <CheckCircle2 size={14} />
-                      Account active
-                    </span>
-                  </div>
-                </section>
+                    <dl className="grid gap-3 sm:grid-cols-2">
+                      <div className="rounded-2xl bg-slate-50 p-4">
+                        <dt className="text-xs font-bold uppercase tracking-wide text-slate-400">
+                          Full name
+                        </dt>
+                        <dd className="mt-2 text-sm font-semibold text-slate-800">
+                          {profile.name || "Not provided"}
+                        </dd>
+                      </div>
+                      <div className="rounded-2xl bg-violet-50/70 p-4">
+                        <dt className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-violet-600">
+                          <Mail size={13} />
+                          Email address
+                        </dt>
+                        <dd className="mt-2 break-all text-sm font-semibold text-slate-800">
+                          {profile.email || "Not provided"}
+                        </dd>
+                      </div>
+                    </dl>
+                  </section>
 
-                <section className="rounded-2xl border border-violet-100 bg-white/90 p-6 shadow-lg shadow-violet-100/60 sm:p-8">
-                  <div className="mb-6 flex items-center gap-3">
-                    <div className="rounded-xl bg-gradient-to-br from-violet-100 to-fuchsia-100 p-2.5 text-violet-700">
-                      <UserRound size={19} />
+                  <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                    <div className="mb-6 flex items-center gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
+                        <MapPin size={20} />
+                      </div>
+                      <div>
+                        <h2 className="text-lg font-bold text-slate-900">
+                          Address
+                        </h2>
+                        <p className="mt-1 text-sm text-slate-500">
+                          Your saved location details.
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h2 className="font-semibold text-slate-900">
-                        Personal information
-                      </h2>
-                      <p className="mt-1 text-sm text-slate-500">
-                        Your basic account details.
+
+                    {address ? (
+                      <p className="rounded-2xl bg-sky-50/80 p-4 text-sm leading-7 text-slate-700">
+                        {address}
                       </p>
-                    </div>
-                  </div>
+                    ) : (
+                      <div className="rounded-2xl border border-dashed border-sky-200 bg-sky-50/50 px-5 py-6">
+                        <p className="text-sm font-semibold text-slate-700">
+                          No address added yet
+                        </p>
+                        <p className="mt-1 text-sm text-slate-500">
+                          Add your address to complete your profile.
+                        </p>
+                        <Link
+                          href="/profile/edit"
+                          className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-violet-700 hover:text-violet-900"
+                        >
+                          Add address <ArrowRight size={15} />
+                        </Link>
+                      </div>
+                    )}
+                  </section>
+                </div>
 
-                  <dl className="grid gap-5 sm:grid-cols-2">
-                    <div className="rounded-xl bg-violet-50/70 p-4">
-                      <dt className="text-xs font-bold uppercase tracking-wide text-violet-500">
-                        Full name
-                      </dt>
-                      <dd className="mt-1.5 text-sm font-semibold text-slate-800">
-                        {profile.name || "Not provided"}
-                      </dd>
+                <aside className="space-y-6">
+                  <section className="rounded-3xl border border-emerald-100 bg-white p-6 shadow-sm">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                        <ShieldCheck size={20} />
+                      </div>
+                      <div>
+                        <h2 className="font-bold text-slate-900">
+                          Account security
+                        </h2>
+                        <p className="mt-1 text-sm text-slate-500">
+                          Your sign-in details.
+                        </p>
+                      </div>
                     </div>
-                    <div className="rounded-xl bg-sky-50/80 p-4">
-                      <dt className="text-xs font-bold uppercase tracking-wide text-sky-600">
-                        Email address
-                      </dt>
-                      <dd className="mt-1.5 break-all text-sm font-semibold text-slate-800">
+                    <div className="mt-5 rounded-2xl bg-emerald-50/70 p-4">
+                      <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">
+                        Sign-in email
+                      </p>
+                      <p className="mt-2 break-all text-sm font-medium text-slate-700">
                         {profile.email || "Not provided"}
-                      </dd>
-                    </div>
-                  </dl>
-                </section>
-
-                <section className="rounded-2xl border border-sky-100 bg-white/90 p-6 shadow-lg shadow-sky-100/60 sm:p-8">
-                  <div className="mb-6 flex items-center gap-3">
-                    <div className="rounded-xl bg-gradient-to-br from-sky-100 to-cyan-100 p-2.5 text-sky-700">
-                      <MapPin size={19} />
-                    </div>
-                    <div>
-                      <h2 className="font-semibold text-slate-900">Address</h2>
-                      <p className="mt-1 text-sm text-slate-500">
-                        Your saved location details.
                       </p>
                     </div>
-                  </div>
+                  </section>
 
-                  {address ? (
-                    <p className="rounded-xl bg-gradient-to-r from-sky-50 to-indigo-50 p-4 text-sm leading-7 text-slate-700">
-                      {address}
+                  <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+                    <h2 className="font-bold text-slate-900">
+                      Connected accounts
+                    </h2>
+                    <p className="mt-1 text-sm leading-6 text-slate-500">
+                      Social accounts linked to LearnNest.
                     </p>
-                  ) : (
-                    <div className="rounded-xl border border-dashed border-sky-300 bg-sky-50/70 px-4 py-5">
-                      <p className="text-sm font-semibold text-slate-700">
-                        No address added yet
-                      </p>
-                      <p className="mt-1 text-sm text-slate-500">
-                        Add your address from Edit profile.
-                      </p>
-                    </div>
-                  )}
-                </section>
-              </div>
 
-              <aside className="space-y-6">
-                <section className="rounded-2xl border border-emerald-100 bg-white/90 p-6 shadow-lg shadow-emerald-100/60">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded-xl bg-gradient-to-br from-emerald-100 to-teal-100 p-2.5 text-emerald-700">
-                      <ShieldCheck size={19} />
-                    </div>
-                    <div>
-                      <h2 className="font-semibold text-slate-900">
-                        Account security
-                      </h2>
-                      <p className="mt-1 text-sm text-slate-500">
-                        Your account is protected.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 rounded-xl bg-emerald-50/70 p-4">
-                    <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">
-                      Sign-in email
-                    </p>
-                    <p className="mt-1.5 break-all text-sm font-medium text-slate-700">
-                      {profile.email}
-                    </p>
-                  </div>
-                </section>
-
-                <section className="rounded-2xl border border-indigo-100 bg-white/90 p-6 shadow-lg shadow-indigo-100/60">
-                  <h2 className="font-semibold text-slate-900">
-                    Connected accounts
-                  </h2>
-                  <p className="mt-1 text-sm text-slate-500">
-                    Social accounts linked to your LearnNest account.
-                  </p>
-
-                  <div className="mt-5 space-y-3">
-                    {[
-                      {
-                        name: "Google",
-                        connected: profile.google_connected,
-                        letter: "G",
-                        iconClass: "bg-white text-red-500",
-                      },
-                      {
-                        name: "Facebook",
-                        connected: profile.facebook_connected,
-                        letter: "f",
-                        iconClass: "bg-[#1877F2] text-white",
-                      },
-                    ].map((provider) => (
-                      <div
-                        key={provider.name}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-4 py-3"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
+                    <div className="mt-5 space-y-3">
+                      {[
+                        {
+                          name: "Google",
+                          connected: profile.google_connected,
+                          letter: "G",
+                          iconClass: "bg-white text-red-500",
+                        },
+                        {
+                          name: "Facebook",
+                          connected: profile.facebook_connected,
+                          letter: "f",
+                          iconClass: "bg-[#1877F2] text-white",
+                        },
+                      ].map((provider) => (
+                        <div
+                          key={provider.name}
+                          className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-bold shadow-sm ${provider.iconClass}`}
+                            >
+                              {provider.letter}
+                            </span>
+                            <span className="truncate text-sm font-semibold text-slate-800">
+                              {provider.name}
+                            </span>
+                          </div>
                           <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-bold shadow-sm ${provider.iconClass}`}
+                            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                              provider.connected
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-slate-200 text-slate-600"
+                            }`}
                           >
-                            {provider.letter}
-                          </span>
-
-                          <span className="truncate text-sm font-semibold text-slate-800">
-                            {provider.name}
+                            {provider.connected ? "Connected" : "Not linked"}
                           </span>
                         </div>
+                      ))}
+                    </div>
+                  </section>
 
-                        <span
-                          className={`min-w-[76px] shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-center text-xs font-semibold ${provider.connected
-                            ? "bg-emerald-100 text-emerald-700"
-                            : "bg-red-100 text-red-700"
-                            }`}
-                        >
-                          {provider.connected ? "Active" : "Inactive"}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-
-                <section className="relative overflow-hidden rounded-2xl border border-fuchsia-200 bg-gradient-to-br from-violet-100 via-fuchsia-50 to-sky-100 p-6 shadow-lg shadow-fuchsia-100/70">
-                  <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-fuchsia-200/50 blur-xl" />
-                  <div className="relative">
-                    <p className="text-sm font-bold text-violet-950">
-                      Keep your profile current
-                    </p>
-                    <p className="mt-2 text-sm leading-6 text-violet-800">
-                      Update your details whenever your information changes.
-                    </p>
-                    <Link
-                      href="/profile/edit"
-                      className="mt-4 inline-flex items-center gap-2 rounded-lg bg-white/80 px-3 py-2 text-sm font-semibold text-violet-800 shadow-sm transition hover:bg-white"
-                    >
-                      Update details <Pencil size={14} />
-                    </Link>
-                  </div>
-                </section>
-              </aside>
+                  <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-800 via-indigo-800 to-blue-800 p-6 text-white shadow-lg shadow-indigo-100">
+                    <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-fuchsia-300/20 blur-xl" />
+                    <div className="relative">
+                      <p className="text-sm font-bold">
+                        Keep your profile current
+                      </p>
+                      <p className="mt-2 text-sm leading-6 text-indigo-100">
+                        Update your details whenever your information changes.
+                      </p>
+                      <Link
+                        href="/profile/edit"
+                        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-indigo-800 transition hover:bg-violet-50"
+                      >
+                        Update details <Pencil size={14} />
+                      </Link>
+                    </div>
+                  </section>
+                </aside>
+              </div>
             </div>
           ) : null}
         </div>
       </main>
+      <Footer />
     </>
   );
 }

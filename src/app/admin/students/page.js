@@ -14,8 +14,12 @@ import {
   Power,
   ShieldCheck,
   ShieldX,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { apiUrl } from "@/lib/api";
+
+const PAGE_LIMIT = 10;
 
 function formatDate(date) {
   if (!date) return "—";
@@ -30,18 +34,42 @@ function formatDate(date) {
   });
 }
 
+function getInitialUrlState() {
+  if (typeof window === "undefined") {
+    return { page: 1, search: "" };
+  }
+
+  const params = new URLSearchParams(window.location.search);
+
+  return {
+    page: Math.max(1, Number.parseInt(params.get("page"), 10) || 1),
+    search: params.get("search") || "",
+  };
+}
+
 export default function AdminStudents() {
   const router = useRouter();
 
   const [students, setStudents] = useState([]);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => getInitialUrlState().search);
+  const [page, setPage] = useState(() => getInitialUrlState().page);
+
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    limit: PAGE_LIMIT,
+    totalStudents: 0,
+    totalPages: 0,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingStudentId, setUpdatingStudentId] = useState(null);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  const requestStudents = useCallback(async () => {
+  const requestStudents = useCallback(async (currentPage, currentSearch) => {
     let token;
     let user;
 
@@ -58,9 +86,20 @@ export default function AdminStudents() {
       return null;
     }
 
-    const response = await fetch(apiUrl("/api/admin/students"), {
-      headers: { Authorization: `Bearer ${token}` },
+    const params = new URLSearchParams({
+      page: String(currentPage),
+      limit: String(PAGE_LIMIT),
+      search: currentSearch.trim(),
     });
+
+    const response = await fetch(
+      apiUrl(`/api/admin/students/pagination?${params.toString()}`),
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
 
     const data = await response.json();
 
@@ -68,19 +107,37 @@ export default function AdminStudents() {
       throw new Error(data.message || "Unable to fetch students.");
     }
 
-    return Array.isArray(data.students) ? data.students : [];
+    return {
+      students: Array.isArray(data.students) ? data.students : [],
+      pagination: data.pagination,
+    };
   }, [router]);
+
+  const loadStudents = useCallback(async (currentPage, currentSearch) => {
+    const result = await requestStudents(currentPage, currentSearch);
+
+    if (!result) return;
+
+    // If the current page becomes invalid after a deletion or search,
+    // move to the last available page.
+    if (
+      result.pagination?.totalPages > 0 &&
+      currentPage > result.pagination.totalPages
+    ) {
+      setPage(result.pagination.totalPages);
+      return;
+    }
+
+    setStudents(result.students);
+    setPagination(result.pagination);
+  }, [requestStudents]);
 
   useEffect(() => {
     let cancelled = false;
 
-    const loadStudents = async () => {
+    const load = async () => {
       try {
-        const result = await requestStudents();
-
-        if (!cancelled && result) {
-          setStudents(result);
-        }
+        await loadStudents(page, search);
       } catch (fetchError) {
         if (!cancelled) {
           setError(fetchError.message || "Unable to fetch students.");
@@ -92,12 +149,30 @@ export default function AdminStudents() {
       }
     };
 
-    loadStudents();
+    load();
 
     return () => {
       cancelled = true;
     };
-  }, [requestStudents]);
+  }, [page, search, loadStudents]);
+
+  // Keep page and search in the URL.
+  useEffect(() => {
+    const params = new URLSearchParams();
+
+    params.set("page", String(page));
+
+    if (search.trim()) {
+      params.set("search", search.trim());
+    }
+
+    const queryString = params.toString();
+    const newUrl = queryString
+      ? `/admin/students?${queryString}`
+      : "/admin/students";
+
+    window.history.replaceState(null, "", newUrl);
+  }, [page, search]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -105,16 +180,24 @@ export default function AdminStudents() {
     setSuccessMessage("");
 
     try {
-      const result = await requestStudents();
-
-      if (result) {
-        setStudents(result);
-      }
+      await loadStudents(page, search);
     } catch (fetchError) {
       setError(fetchError.message || "Unable to fetch students.");
     } finally {
       setRefreshing(false);
     }
+  };
+
+  const handleSearchChange = (event) => {
+    setSearch(event.target.value);
+    setPage(1);
+    setError("");
+  };
+
+  const handlePageChange = (nextPage) => {
+    if (nextPage < 1 || nextPage > pagination.totalPages) return;
+
+    setPage(nextPage);
   };
 
   const handleStatusChange = async (student) => {
@@ -178,14 +261,6 @@ export default function AdminStudents() {
     }
   };
 
-  const query = search.trim().toLowerCase();
-
-  const filteredStudents = students.filter((student) =>
-    [student.name, student.email].some((value) =>
-      value?.toLowerCase().includes(query)
-    )
-  );
-
   const verifiedStudents = students.filter(
     (student) => student.is_email_verified
   ).length;
@@ -195,6 +270,16 @@ export default function AdminStudents() {
   ).length;
 
   const inactiveStudents = students.length - activeStudents;
+
+  const startStudent =
+    pagination.totalStudents === 0
+      ? 0
+      : (page - 1) * PAGE_LIMIT + 1;
+
+  const endStudent = Math.min(
+    page * PAGE_LIMIT,
+    pagination.totalStudents
+  );
 
   return (
     <div className="space-y-10 pb-8">
@@ -266,11 +351,9 @@ export default function AdminStudents() {
         className="grid divide-y divide-slate-200 border-y border-slate-200 sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x"
       >
         <article className="py-4 sm:px-5 sm:py-5">
-          <p className="text-sm font-medium text-slate-500">
-            Total students
-          </p>
+          <p className="text-sm font-medium text-slate-500">Total students</p>
           <p className="mt-2 text-3xl font-bold text-slate-900">
-            {loading ? "—" : students.length.toLocaleString("en-IN")}
+            {loading ? "—" : pagination.totalStudents.toLocaleString("en-IN")}
           </p>
           <span className="mt-3 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
             <Users size={22} />
@@ -278,9 +361,7 @@ export default function AdminStudents() {
         </article>
 
         <article className="py-4 sm:px-5 sm:py-5">
-          <p className="text-sm font-medium text-slate-500">
-            Verified students
-          </p>
+          <p className="text-sm font-medium text-slate-500">Verified students</p>
           <p className="mt-2 text-3xl font-bold text-slate-900">
             {loading ? "—" : verifiedStudents.toLocaleString("en-IN")}
           </p>
@@ -290,9 +371,7 @@ export default function AdminStudents() {
         </article>
 
         <article className="py-4 sm:px-5 sm:py-5">
-          <p className="text-sm font-medium text-slate-500">
-            Active students
-          </p>
+          <p className="text-sm font-medium text-slate-500">Active students</p>
           <p className="mt-2 text-3xl font-bold text-slate-900">
             {loading ? "—" : activeStudents.toLocaleString("en-IN")}
           </p>
@@ -302,9 +381,7 @@ export default function AdminStudents() {
         </article>
 
         <article className="py-4 sm:px-5 sm:py-5">
-          <p className="text-sm font-medium text-slate-500">
-            Inactive students
-          </p>
+          <p className="text-sm font-medium text-slate-500">Inactive students</p>
           <p className="mt-2 text-3xl font-bold text-slate-900">
             {loading ? "—" : inactiveStudents.toLocaleString("en-IN")}
           </p>
@@ -332,7 +409,8 @@ export default function AdminStudents() {
             </h2>
 
             <p className="mt-1 text-sm text-slate-500">
-              Showing {filteredStudents.length} of {students.length} students
+              Showing {startStudent}–{endStudent} of{" "}
+              {pagination.totalStudents} students
             </p>
           </div>
 
@@ -348,7 +426,7 @@ export default function AdminStudents() {
             <input
               type="search"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={handleSearchChange}
               placeholder="Search name or email..."
               className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-10 pr-4 text-sm outline-none transition focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
             />
@@ -359,29 +437,12 @@ export default function AdminStudents() {
           <table className="w-full min-w-[1100px] text-left">
             <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500">
               <tr>
-                <th scope="col" className="px-6 py-4 font-semibold">
-                  Student
-                </th>
-
-                <th scope="col" className="px-6 py-4 font-semibold">
-                  Student ID
-                </th>
-
-                <th scope="col" className="px-6 py-4 font-semibold">
-                  Email status
-                </th>
-
-                <th scope="col" className="px-6 py-4 font-semibold">
-                  Account status
-                </th>
-
-                <th scope="col" className="px-6 py-4 font-semibold">
-                  Joined date
-                </th>
-
-                <th scope="col" className="px-6 py-4 font-semibold">
-                  Actions
-                </th>
+                <th scope="col" className="px-6 py-4 font-semibold">Student</th>
+                <th scope="col" className="px-6 py-4 font-semibold">Student ID</th>
+                <th scope="col" className="px-6 py-4 font-semibold">Email status</th>
+                <th scope="col" className="px-6 py-4 font-semibold">Account status</th>
+                <th scope="col" className="px-6 py-4 font-semibold">Joined date</th>
+                <th scope="col" className="px-6 py-4 font-semibold">Actions</th>
               </tr>
             </thead>
 
@@ -392,20 +453,17 @@ export default function AdminStudents() {
                     Loading students…
                   </td>
                 </tr>
-              ) : filteredStudents.length === 0 ? (
+              ) : students.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center text-slate-500">
-                    {query
+                    {search.trim()
                       ? "No students found matching your search."
                       : "No students registered yet."}
                   </td>
                 </tr>
               ) : (
-                filteredStudents.map((student) => (
-                  <tr
-                    key={student.id}
-                    className="transition hover:bg-violet-50/40"
-                  >
+                students.map((student) => (
+                  <tr key={student.id} className="transition hover:bg-violet-50/40">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-100 to-violet-100 text-sm font-bold text-indigo-700">
@@ -468,36 +526,36 @@ export default function AdminStudents() {
                           <Eye size={16} />
                           View
                         </Link>
-                        
+
                         <div className="relative mx-3">
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(student)}
-                          disabled={updatingStudentId !== null}
-                          aria-label={
-                            updatingStudentId === student.id
-                              ? "Updating account status"
-                              : student.is_active
+                          <button
+                            type="button"
+                            onClick={() => handleStatusChange(student)}
+                            disabled={updatingStudentId !== null}
+                            aria-label={
+                              updatingStudentId === student.id
+                                ? "Updating account status"
+                                : student.is_active
+                                  ? "Deactivate student"
+                                  : "Activate student"
+                            }
+                            title={
+                              student.is_active
                                 ? "Deactivate student"
                                 : "Activate student"
-                          }
-                          title={
-                            student.is_active
-                              ? "Deactivate student"
-                              : "Activate student"
-                          }
-                          className={`inline-flex h-9 w-9 items-center justify-center rounded-lg text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                            student.is_active
-                              ? "bg-red-600 hover:bg-red-700"
-                              : "bg-emerald-600 hover:bg-emerald-700"
-                          }`}
-                        >
-                          {updatingStudentId === student.id ? (
-                            <RefreshCw size={16} className="animate-spin " />
-                          ) : (
-                            <Power size={16} />
-                          )}
-                        </button>
+                            }
+                            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                              student.is_active
+                                ? "bg-red-600 hover:bg-red-700"
+                                : "bg-emerald-600 hover:bg-emerald-700"
+                            }`}
+                          >
+                            {updatingStudentId === student.id ? (
+                              <RefreshCw size={16} className="animate-spin" />
+                            ) : (
+                              <Power size={16} />
+                            )}
+                          </button>
                         </div>
                       </div>
                     </td>
@@ -506,6 +564,40 @@ export default function AdminStudents() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination controls */}
+        <div className="flex flex-col gap-4 border-t border-slate-200 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-500">
+            Page {pagination.totalPages === 0 ? 0 : page} of{" "}
+            {pagination.totalPages}
+          </p>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handlePageChange(page - 1)}
+              disabled={!pagination.hasPreviousPage || loading || refreshing}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft size={16} />
+              Previous
+            </button>
+
+            <span className="min-w-10 text-center text-sm font-semibold text-slate-700">
+              {pagination.totalPages === 0 ? 0 : page}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => handlePageChange(page + 1)}
+              disabled={!pagination.hasNextPage || loading || refreshing}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Next
+              <ChevronRight size={16} />
+            </button>
+          </div>
         </div>
       </section>
     </div>
