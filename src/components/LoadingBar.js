@@ -3,6 +3,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
+const START_LOADING_EVENT = "learnnest:loading-start";
+const FINISH_LOADING_EVENT = "learnnest:loading-finish";
+
+export function startGlobalLoadingBar() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(START_LOADING_EVENT));
+  }
+}
+
+export function finishGlobalLoadingBar() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(FINISH_LOADING_EVENT));
+  }
+}
+
 export default function LoadingBar() {
   const pathname = usePathname();
   const barColor =
@@ -105,6 +120,19 @@ export default function LoadingBar() {
       window.removeEventListener("load", handlePageLoad);
       window.clearInterval(progressIntervalRef.current);
       window.clearTimeout(hideTimeoutRef.current);
+    };
+  }, [completeLoading, startLoading]);
+
+  useEffect(() => {
+    const handleStart = () => startLoading();
+    const handleFinish = () => completeLoading();
+
+    window.addEventListener(START_LOADING_EVENT, handleStart);
+    window.addEventListener(FINISH_LOADING_EVENT, handleFinish);
+
+    return () => {
+      window.removeEventListener(START_LOADING_EVENT, handleStart);
+      window.removeEventListener(FINISH_LOADING_EVENT, handleFinish);
     };
   }, [completeLoading, startLoading]);
 

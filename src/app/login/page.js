@@ -3,10 +3,14 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import AuthNavbar from "@/components/AuthNavbar";
 import RoleSelector from "@/components/auth/RoleSelector";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
+import {
+  finishGlobalLoadingBar,
+  startGlobalLoadingBar,
+} from "@/components/LoadingBar";
 import { apiUrl } from "@/lib/api";
 
 function getSafeRedirectPath(path) {
@@ -41,6 +45,7 @@ function LoginRoute() {
 }
 
 function LoginForm({ initialRole }) {
+  const pathname = usePathname();
   const router = useRouter();
   const [selectedRole, setSelectedRole] = useState(initialRole);
   const [showPassword, setShowPassword] = useState(false);
@@ -56,6 +61,21 @@ function LoginForm({ initialRole }) {
   const formRef = useRef(null);
 
   const facebookExchangeStarted = useRef(false);
+  const previousPathRef = useRef(pathname);
+
+  useEffect(() => {
+    if (previousPathRef.current === pathname) return;
+
+    previousPathRef.current = pathname;
+    if (pathname !== "/login") return;
+
+    const timeoutId = window.setTimeout(() => {
+      setMessage("");
+      setMessageType("");
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [pathname]);
 
   const redirectAfterLogin = (user) => {
     const destination = sessionStorage.getItem("learnnest_post_login_redirect");
@@ -95,6 +115,8 @@ function LoginForm({ initialRole }) {
       formRef.current?.reset();
       setFormData({ email: "", password: "" });
       setShowPassword(false);
+      setMessage("");
+      setMessageType("");
     };
 
     window.addEventListener("pageshow", clearLoginForm);
@@ -142,6 +164,7 @@ function LoginForm({ initialRole }) {
     const exchangeCode = async () => {
       setMessage("");
       setLoading(true);
+      startGlobalLoadingBar();
 
       try {
         const response = await fetch(
@@ -179,6 +202,7 @@ function LoginForm({ initialRole }) {
         setMessageType("error");
       } finally {
         setLoading(false);
+        finishGlobalLoadingBar();
       }
     };
 
@@ -201,6 +225,7 @@ function LoginForm({ initialRole }) {
 
     setMessage("");
     setLoading(true);
+    startGlobalLoadingBar();
 
     try {
       const response = await fetch(
@@ -234,12 +259,14 @@ function LoginForm({ initialRole }) {
       setMessageType("error");
     } finally {
       setLoading(false);
+      finishGlobalLoadingBar();
     }
   };
 
   // Facebook login
   const handleFacebookLogin = () => {
     sessionStorage.setItem("learnnest_login_role", selectedRole);
+    startGlobalLoadingBar();
     window.location.href =
       apiUrl("/api/auth/facebook");
   };
@@ -248,6 +275,7 @@ function LoginForm({ initialRole }) {
   const handleGoogleLogin = async (credentialResponse) => {
     setMessage("");
     setLoading(true);
+    startGlobalLoadingBar();
 
     try {
       const response = await fetch(
@@ -285,6 +313,7 @@ function LoginForm({ initialRole }) {
       setMessageType("error");
     } finally {
       setLoading(false);
+      finishGlobalLoadingBar();
     }
   };
 

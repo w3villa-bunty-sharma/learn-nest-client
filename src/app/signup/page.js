@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import AuthNavbar from "@/components/AuthNavbar";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
+import {
+  finishGlobalLoadingBar,
+  startGlobalLoadingBar,
+} from "@/components/LoadingBar";
 import { apiUrl } from "@/lib/api";
 
 export default function SignupPage() {
@@ -52,6 +56,7 @@ function SignupForm() {
   }, []);
 
   const handleFacebookSignup = () => {
+    startGlobalLoadingBar();
     window.location.href = apiUrl("/api/auth/facebook");
   };
 
@@ -75,6 +80,7 @@ function SignupForm() {
       return;
     }
 
+    startGlobalLoadingBar();
     try {
       setLoading(true);
 
@@ -119,12 +125,14 @@ function SignupForm() {
       setMessageType("error");
     } finally {
       setLoading(false);
+      finishGlobalLoadingBar();
     }
   };
 
   const handleGoogleSignup = async (credentialResponse) => {
     setMessage("");
     setLoading(true);
+    startGlobalLoadingBar();
 
     try {
       const response = await fetch(apiUrl("/api/auth/google"), {
@@ -153,6 +161,7 @@ function SignupForm() {
       setMessageType("error");
     } finally {
       setLoading(false);
+      finishGlobalLoadingBar();
     }
   };
 
