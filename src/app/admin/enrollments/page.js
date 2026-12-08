@@ -22,6 +22,7 @@ import {
   Receipt,
   ShieldCheck,
 } from "lucide-react";
+import { runWithGlobalLoadingBar } from "@/components/LoadingBar";
 import { apiUrl } from "@/lib/api";
 
 const formatDate = (date) => {
@@ -503,7 +504,7 @@ export default function AdminEnrollments() {
 
           <button
             type="button"
-            onClick={fetchEnrollments}
+            onClick={() => runWithGlobalLoadingBar(fetchEnrollments)}
             disabled={loading}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-60"
           >
@@ -660,7 +661,7 @@ export default function AdminEnrollments() {
 
           <button
             type="button"
-            onClick={fetchEnrollments}
+            onClick={() => runWithGlobalLoadingBar(fetchEnrollments)}
             className="mt-5 rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-700"
           >
             Try again

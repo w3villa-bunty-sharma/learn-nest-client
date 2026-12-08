@@ -24,7 +24,9 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { runWithGlobalLoadingBar } from "@/components/LoadingBar";
 import { apiUrl } from "@/lib/api";
+import { getRemainingPlanTime } from "@/lib/subscriptionTime";
 
 const PLAN_ORDER = ["FREE", "SILVER", "GOLD"];
 const SUBSCRIBERS_PAGE_SIZE = 10;
@@ -79,6 +81,7 @@ export default function AdminSubscriptionPlans() {
   const router = useRouter();
 
   const [plans, setPlans] = useState([]);
+  const [currentTime, setCurrentTime] = useState(null);
   const [testSeries, setTestSeries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -107,7 +110,7 @@ export default function AdminSubscriptionPlans() {
     );
   }, [plans]);
 
-  const subscriptionMembers = useMemo(
+  const allSubscriptionMembers = useMemo(
     () =>
       plans
         .flatMap((plan) =>
@@ -126,6 +129,41 @@ export default function AdminSubscriptionPlans() {
             new Date(left.purchased_at).getTime(),
         ),
     [plans],
+  );
+
+  const activeSubscriptionUserIds = useMemo(
+    () =>
+      new Set(
+        allSubscriptionMembers
+          .filter((subscriber) => {
+            if (subscriber.is_current !== true) return false;
+            if (!subscriber.expires_at || currentTime === null) return true;
+
+            const expirationTime = Date.parse(subscriber.expires_at);
+            return !Number.isFinite(expirationTime) || expirationTime > currentTime;
+          })
+          .map((subscriber) => String(subscriber.user_id)),
+      ),
+    [allSubscriptionMembers, currentTime],
+  );
+
+  const subscriptionMembers = useMemo(
+    () =>
+      allSubscriptionMembers.filter((subscriber) => {
+        if (subscriber.planCode === "FREE" || currentTime === null) {
+          return true;
+        }
+
+        const expirationTime = Date.parse(subscriber.expires_at);
+        const isExpired =
+          Number.isFinite(expirationTime) && expirationTime <= currentTime;
+
+        return (
+          !isExpired ||
+          activeSubscriptionUserIds.has(String(subscriber.user_id))
+        );
+      }),
+    [activeSubscriptionUserIds, allSubscriptionMembers, currentTime],
   );
 
   const filteredSubscriptionMembers = useMemo(() => {
@@ -238,6 +276,24 @@ export default function AdminSubscriptionPlans() {
   useEffect(() => {
     fetchPlans();
   }, [fetchPlans]);
+
+  useEffect(() => {
+    const hasSubscriptionExpiries = plans.some((plan) =>
+      Array.isArray(plan.subscribers) &&
+      plan.subscribers.some((subscriber) => subscriber.expires_at),
+    );
+
+    if (!hasSubscriptionExpiries) return;
+
+    const updateTime = () => setCurrentTime(Date.now());
+    const initialUpdate = window.setTimeout(updateTime, 0);
+    const intervalId = window.setInterval(updateTime, 1000);
+
+    return () => {
+      window.clearTimeout(initialUpdate);
+      window.clearInterval(intervalId);
+    };
+  }, [plans]);
 
   const openEditForm = (plan) => {
     const assignedSeries = Array.isArray(plan.test_series)
@@ -454,7 +510,7 @@ export default function AdminSubscriptionPlans() {
 
           <button
             type="button"
-            onClick={() => fetchPlans(false)}
+            onClick={() => runWithGlobalLoadingBar(() => fetchPlans(false))}
             disabled={refreshing}
             className="inline-flex items-center justify-center gap-2 self-start rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60 md:self-center"
           >
@@ -819,13 +875,28 @@ export default function AdminSubscriptionPlans() {
                       Subscription status
                     </th>
                     <th scope="col" className="px-5 py-3.5">
+                      Time until expiry
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
                       Purchased
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {visibleSubscriptionMembers.map((subscriber, index) => {
-                    const isCurrentlyActive = subscriber.is_current === true;
+                    const timeRemaining = getRemainingPlanTime(
+                      subscriber.expires_at,
+                      currentTime,
+                    );
+                    const isCurrentlyActive =
+                      subscriber.is_current === true && !timeRemaining.expired;
+                    const expiryLabel =
+                      subscriber.planCode === "FREE"
+                        ? "No expiry"
+                        : subscriber.status === "purchased" &&
+                            !subscriber.expires_at
+                          ? "Awaiting activation"
+                          : timeRemaining.label;
                     const statusLabel = isCurrentlyActive
                       ? "Active"
                       : subscriber.status === "active"
@@ -876,6 +947,9 @@ export default function AdminSubscriptionPlans() {
                           >
                             {statusLabel}
                           </span>
+                        </td>
+                        <td className="whitespace-nowrap px-5 py-4 text-sm font-medium text-slate-700">
+                          {expiryLabel}
                         </td>
                         <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">
                           {formatSubscriberDate(subscriber.purchased_at)}

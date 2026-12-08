@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Sparkles,
 } from "lucide-react";
+import { runWithGlobalLoadingBar } from "@/components/LoadingBar";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -107,7 +108,7 @@ export default function AdminTestSeriesPage() {
 
           <button
             type="button"
-            onClick={fetchTestSeries}
+            onClick={() => runWithGlobalLoadingBar(fetchTestSeries)}
             disabled={loading}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-60"
           >
@@ -233,7 +234,7 @@ export default function AdminTestSeriesPage() {
           <p>{error}</p>
           <button
             type="button"
-            onClick={fetchTestSeries}
+            onClick={() => runWithGlobalLoadingBar(fetchTestSeries)}
             className="shrink-0 font-semibold underline underline-offset-2"
           >
             Try again

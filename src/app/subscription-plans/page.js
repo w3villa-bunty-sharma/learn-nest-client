@@ -14,6 +14,7 @@ import {
 import DashboardNavbar from "@/components/DashboardNavbar";
 import Footer from "@/components/Footer";
 import { apiUrl } from "@/lib/api";
+import { getRemainingPlanTime } from "@/lib/subscriptionTime";
 import useStoredSession from "@/lib/useStoredSession";
 
 const planStyles = {
@@ -42,53 +43,6 @@ const planStyles = {
     badge: "bg-amber-100 text-amber-700",
   },
 };
-
-function getRemainingPlanTime(expiresAt, currentTime) {
-  const expirationTime = Date.parse(expiresAt);
-
-  if (!Number.isFinite(expirationTime)) {
-    return { label: "Expiration time unavailable", expired: false };
-  }
-
-  if (currentTime === null) {
-    return { label: "Calculating...", expired: false };
-  }
-
-  const remainingSeconds = Math.ceil((expirationTime - currentTime) / 1000);
-
-  if (remainingSeconds <= 0) {
-    return { label: "Expired", expired: true };
-  }
-
-  const days = Math.floor(remainingSeconds / 86400);
-  const hours = Math.floor((remainingSeconds % 86400) / 3600);
-  const minutes = Math.floor((remainingSeconds % 3600) / 60);
-  const seconds = remainingSeconds % 60;
-
-  if (days > 0) {
-    return {
-      label: `${days}d ${String(hours).padStart(2, "0")}h ${String(
-        minutes
-      ).padStart(2, "0")}m`,
-      expired: false,
-    };
-  }
-
-  if (hours > 0) {
-    return {
-      label: `${hours}h ${String(minutes).padStart(2, "0")}m ${String(
-        seconds
-      ).padStart(2, "0")}s`,
-      expired: false,
-    };
-  }
-
-  if (minutes > 0) {
-    return { label: `${minutes}m ${seconds}s`, expired: false };
-  }
-
-  return { label: `${seconds}s`, expired: false };
-}
 
 function loadRazorpayScript() {
   return new Promise((resolve, reject) => {

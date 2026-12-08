@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   RotateCcw,
 } from "lucide-react";
+import { runWithGlobalLoadingBar } from "@/components/LoadingBar";
 import { apiUrl } from "@/lib/api";
 
 const initialFormData = {
@@ -430,7 +431,7 @@ export default function AdminCourses() {
               </button>
 
               <button
-                onClick={fetchCourses}
+                onClick={() => runWithGlobalLoadingBar(fetchCourses)}
                 disabled={loading}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-60"
               >
@@ -880,7 +881,7 @@ export default function AdminCourses() {
               <p className="mt-2 text-sm text-red-700">{error}</p>
 
               <button
-                onClick={fetchCourses}
+                onClick={() => runWithGlobalLoadingBar(fetchCourses)}
                 className="mt-5 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
               >
                 Try again

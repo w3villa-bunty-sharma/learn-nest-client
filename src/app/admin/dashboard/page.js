@@ -4,6 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  finishGlobalLoadingBar,
+  startGlobalLoadingBar,
+} from "@/components/LoadingBar";
+import {
   ArrowUpRight,
   BookOpen,
   CheckCircle2,
@@ -123,6 +127,7 @@ export default function AdminDashboard() {
   const handleRefresh = async () => {
     setRefreshing(true);
     setError("");
+    startGlobalLoadingBar();
 
     try {
       const result = await requestDashboardOverview();
@@ -135,6 +140,7 @@ export default function AdminDashboard() {
       setError(fetchError.message || "Unable to load dashboard.");
     } finally {
       setRefreshing(false);
+      finishGlobalLoadingBar();
     }
   };
 
