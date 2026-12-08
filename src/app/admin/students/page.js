@@ -17,6 +17,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { runWithGlobalLoadingBar } from "@/components/LoadingBar";
 import { apiUrl } from "@/lib/api";
 
 const PAGE_LIMIT = 10;
@@ -306,7 +307,7 @@ export default function AdminStudents() {
 
             <button
               type="button"
-              onClick={handleRefresh}
+              onClick={() => runWithGlobalLoadingBar(handleRefresh)}
               disabled={loading || refreshing || updatingStudentId !== null}
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -329,7 +330,7 @@ export default function AdminStudents() {
 
           <button
             type="button"
-            onClick={handleRefresh}
+            onClick={() => runWithGlobalLoadingBar(handleRefresh)}
             className="shrink-0 font-semibold underline underline-offset-2"
           >
             Try again

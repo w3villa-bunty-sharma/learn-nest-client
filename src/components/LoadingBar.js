@@ -18,6 +18,15 @@ export function finishGlobalLoadingBar() {
   }
 }
 
+export async function runWithGlobalLoadingBar(action) {
+  startGlobalLoadingBar();
+  try {
+    return await action();
+  } finally {
+    finishGlobalLoadingBar();
+  }
+}
+
 export default function LoadingBar() {
   const pathname = usePathname();
   const barColor =

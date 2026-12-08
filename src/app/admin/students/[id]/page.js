@@ -16,6 +16,7 @@ import {
   GraduationCap,
   CheckCircle2,
 } from "lucide-react";
+import { runWithGlobalLoadingBar } from "@/components/LoadingBar";
 import { apiUrl } from "@/lib/api";
 
 function formatDate(date) {
@@ -154,7 +155,7 @@ function StudentDetailsContent() {
 
         <button
           type="button"
-          onClick={handleRefresh}
+          onClick={() => runWithGlobalLoadingBar(handleRefresh)}
           disabled={refreshing}
           className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-60"
         >
